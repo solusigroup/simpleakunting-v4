@@ -58,7 +58,7 @@ foreach ($centralDomains as $index => $domain) {
                 Route::get('/{tenant}/edit', [AdminController::class, 'edit'])->name($withNames ? 'admin.edit' : null)->where('tenant', '[a-z0-9-]+');
                 Route::put('/{tenant}', [AdminController::class, 'update'])->name($withNames ? 'admin.update' : null)->where('tenant', '[a-z0-9-]+');
                 Route::delete('/{tenant}', [AdminController::class, 'destroy'])->name($withNames ? 'admin.destroy' : null)->where('tenant', '[a-z0-9-]+');
-                Route::post('/{tenant}/impersonate', [AdminController::class, 'impersonate'])->name($withNames ? 'admin.impersonate' : null)->where('tenant', '[a-z0-9-]+');
+                Route::get('/{tenant}/impersonate', [AdminController::class, 'impersonate'])->name($withNames ? 'admin.impersonate' : null)->where('tenant', '[a-z0-9-]+');
             });
 
     });
