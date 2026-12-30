@@ -82,6 +82,10 @@
                             </td>
                             <td>
                                 <div class="action-bar" style="justify-content: flex-end;">
+                                    <form action="{{ route('admin.impersonate', $tenant) }}" method="POST" target="_blank" style="display:inline;">
+                                        @csrf
+                                        <button type="submit" class="btn btn-primary btn-sm" title="Masuk ke Tenant (Impersonate)">🔑</button>
+                                    </form>
                                     <a href="{{ route('admin.show', $tenant) }}" class="btn btn-secondary btn-sm" title="Detail">👁️</a>
                                     <a href="{{ route('admin.edit', $tenant) }}" class="btn btn-warning btn-sm" title="Edit">✏️</a>
                                     <form action="{{ route('admin.destroy', $tenant) }}" method="POST"

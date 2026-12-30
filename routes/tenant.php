@@ -67,6 +67,31 @@ Route::middleware([
     InitializeTenancyBySubdomain::class,
     PreventAccessFromCentralDomains::class,
 ])->group(function () {
+    Route::get('/impersonate/{token}', function (string $token) {
+        $payload = tenancy()->central(fn () => \Illuminate\Support\Facades\Cache::pull("tenant_impersonate:{$token}"));
+
+        if (! $payload || ($payload['tenant_id'] ?? null) !== tenant('id')) {
+            abort(403, 'Token impersonation tidak valid atau sudah kedaluwarsa.');
+        }
+
+        $user = \App\Models\User::where('role', 'admin')->first()
+            ?? \App\Models\User::first();
+
+        if (! $user) {
+            $user = \App\Models\User::create([
+                'name' => $payload['admin_name'] ?? 'Superadmin',
+                'email' => $payload['admin_email'] ?? 'superadmin@simpleakunting.com',
+                'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(32)),
+                'role' => 'admin',
+            ]);
+        }
+
+        \Illuminate\Support\Facades\Auth::guard('web')->login($user);
+        request()->session()->regenerate();
+
+        return redirect('/dashboard');
+    })->name('tenant.impersonate');
+
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->middleware(['auth', 'verified'])
         ->name('dashboard');

@@ -205,4 +205,25 @@ class AdminController extends Controller
 
         return redirect()->route('admin.index')->with('success', "Tenant '{$tenantName}' berhasil dihapus.");
     }
+
+    /**
+     * Impersonate a tenant as superadmin by issuing a short-lived central cache token.
+     */
+    public function impersonate(Tenant $tenant)
+    {
+        $subdomain = $tenant->domains->first()?->domain ?? $tenant->id;
+        $centralDomain = config('tenancy.central_domains')[0] ?? request()->getHost();
+        $scheme = request()->getScheme();
+
+        $token = \Illuminate\Support\Str::random(64);
+        $admin = auth('admin')->user();
+
+        \Illuminate\Support\Facades\Cache::put("tenant_impersonate:{$token}", [
+            'tenant_id' => $tenant->id,
+            'admin_email' => $admin?->email,
+            'admin_name' => $admin?->name,
+        ], now()->addMinutes(2));
+
+        return redirect()->away("{$scheme}://{$subdomain}.{$centralDomain}/impersonate/{$token}");
+    }
 }
