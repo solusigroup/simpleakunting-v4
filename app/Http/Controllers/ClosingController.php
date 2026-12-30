@@ -39,6 +39,9 @@ class ClosingController extends Controller
         $request->validate([
             'year' => ['required', 'integer', 'min:2000', 'max:2100'],
             'month' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'allocations' => ['nullable', 'array', 'min:1'],
+            'allocations.*.coa_id' => ['required_with:allocations', 'integer'],
+            'allocations.*.percentage' => ['required_with:allocations', 'numeric', 'min:0.01', 'max:100'],
         ]);
 
         $year = $request->year;
@@ -93,6 +96,18 @@ class ClosingController extends Controller
         $totalExpense = $expenseAccounts->sum('balance');
         $netIncome = $totalRevenue - $totalExpense;
 
+        // Get eligible allocation accounts (Equity & Liability, non-parent, active)
+        $allocationAccounts = ChartOfAccount::where('company_id', $company->id)
+            ->whereIn('type', ['Equity', 'Liability'])
+            ->where('is_parent', false)
+            ->where('is_active', true)
+            ->orderBy('code')
+            ->get(['id', 'code', 'name', 'type', 'account_category']);
+
+        $defaultRetainedId = ChartOfAccount::where('company_id', $company->id)
+            ->where('account_category', 'equity_retained')
+            ->value('id');
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -104,6 +119,8 @@ class ClosingController extends Controller
                 'total_revenue' => $totalRevenue,
                 'total_expense' => $totalExpense,
                 'net_income' => $netIncome,
+                'allocation_accounts' => $allocationAccounts,
+                'default_retained_id' => $defaultRetainedId,
             ],
         ]);
     }
@@ -128,6 +145,9 @@ class ClosingController extends Controller
         $request->validate([
             'year' => ['required', 'integer', 'min:2000', 'max:2100'],
             'month' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'allocations' => ['nullable', 'array', 'min:1'],
+            'allocations.*.coa_id' => ['required_with:allocations', 'integer'],
+            'allocations.*.percentage' => ['required_with:allocations', 'numeric', 'min:0.01', 'max:100'],
         ]);
 
         $year = $request->year;
@@ -268,22 +288,89 @@ class ClosingController extends Controller
                 ];
             }
 
-            // Transfer net income to Retained Earnings
+            // Transfer net income to Retained Earnings or custom allocations
             $netIncome = $totalRevenue - $totalExpense;
             if ($netIncome > 0) {
-                // Profit: Debit Ikhtisar, Credit Laba Ditahan
-                $journalItems[] = [
-                    'coa_id' => $incomeSummary->id,
-                    'debit' => $netIncome,
-                    'credit' => 0,
-                    'description' => "Transfer Laba Bersih ke Laba Ditahan",
-                ];
-                $journalItems[] = [
-                    'coa_id' => $retainedEarnings->id,
-                    'debit' => 0,
-                    'credit' => $netIncome,
-                    'description' => "Laba Bersih Periode $periodLabel",
-                ];
+                $allocations = $request->input('allocations');
+
+                if (!empty($allocations)) {
+                    $totalPercentage = collect($allocations)->sum('percentage');
+                    if (abs($totalPercentage - 100) > 0.01) {
+                        DB::rollBack();
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Total persentase alokasi laba harus tepat 100%.',
+                        ], 422);
+                    }
+
+                    $coaIds = collect($allocations)->pluck('coa_id');
+                    if ($coaIds->unique()->count() !== $coaIds->count()) {
+                        DB::rollBack();
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Akun alokasi tidak boleh duplikat.',
+                        ], 422);
+                    }
+
+                    $validAccounts = ChartOfAccount::where('company_id', $company->id)
+                        ->whereIn('id', $coaIds)
+                        ->whereIn('type', ['Equity', 'Liability'])
+                        ->where('is_parent', false)
+                        ->where('is_active', true)
+                        ->get()
+                        ->keyBy('id');
+
+                    if ($validAccounts->count() !== $coaIds->count()) {
+                        DB::rollBack();
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Satu atau lebih akun alokasi tidak valid atau tidak aktif.',
+                        ], 422);
+                    }
+
+                    // Debit Ikhtisar Laba-Rugi
+                    $journalItems[] = [
+                        'coa_id' => $incomeSummary->id,
+                        'debit' => $netIncome,
+                        'credit' => 0,
+                        'description' => "Transfer & Alokasi Laba Bersih Periode $periodLabel",
+                    ];
+
+                    // Credit each allocated account (adjust rounding on last item)
+                    $allocatedSum = 0;
+                    $lastIndex = count($allocations) - 1;
+                    foreach ($allocations as $index => $alloc) {
+                        $pct = (float) $alloc['percentage'];
+                        if ($index === $lastIndex) {
+                            $amount = round($netIncome - $allocatedSum, 2);
+                        } else {
+                            $amount = round($netIncome * ($pct / 100), 2);
+                            $allocatedSum += $amount;
+                        }
+
+                        $targetAcc = $validAccounts->get($alloc['coa_id']);
+                        $journalItems[] = [
+                            'coa_id' => $targetAcc->id,
+                            'debit' => 0,
+                            'credit' => $amount,
+                            'description' => "Alokasi Laba ({$pct}%) ke {$targetAcc->name} - $periodLabel",
+                        ];
+                    }
+                } else {
+                    // Default: Profit 100% to Laba Ditahan
+                    $journalItems[] = [
+                        'coa_id' => $incomeSummary->id,
+                        'debit' => $netIncome,
+                        'credit' => 0,
+                        'description' => "Transfer Laba Bersih ke Laba Ditahan",
+                    ];
+                    $journalItems[] = [
+                        'coa_id' => $retainedEarnings->id,
+                        'debit' => 0,
+                        'credit' => $netIncome,
+                        'description' => "Laba Bersih Periode $periodLabel",
+                    ];
+                }
             } elseif ($netIncome < 0) {
                 // Loss: Credit Ikhtisar, Debit Laba Ditahan
                 $journalItems[] = [

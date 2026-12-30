@@ -174,11 +174,113 @@
                         <span class="text-white font-bold">${isProfit ? 'Laba Bersih' : 'Rugi Bersih'}</span>
                         <span class="${isProfit ? 'text-primary' : 'text-orange-400'} font-bold text-xl">${formatRupiah(data.net_income)}</span>
                     </div>
-                    <p class="text-text-muted text-sm mt-1">Akan dipindahkan ke Laba Ditahan</p>
+                    <p class="text-text-muted text-sm mt-1">
+                        ${data.net_income > 0 ? 'Atur alokasi laba periode berjalan di bawah ini (Total harus 100%).' : 'Akan dipindahkan 100% ke Laba Ditahan.'}
+                    </p>
                 </div>
             `;
 
+            // Custom Profit Allocation UI (only when net_income > 0)
+            if (data.net_income > 0) {
+                html += `
+                    <div class="p-4 rounded-xl bg-surface-dark/60 border border-border-dark mt-4">
+                        <div class="flex justify-between items-center mb-3">
+                            <div>
+                                <h4 class="text-white font-bold">Alokasi Laba Periode Berjalan</h4>
+                                <p class="text-xs text-text-muted">Pilih akun tujuan (Ekuitas / Utang) dan tentukan persentasenya.</p>
+                            </div>
+                            <button type="button" onclick="addAllocationRow()" class="px-3 py-1.5 rounded-lg bg-primary/20 text-primary hover:bg-primary/30 text-xs font-medium flex items-center gap-1 transition">
+                                <span class="material-symbols-outlined text-sm">add</span>
+                                Tambah Alokasi
+                            </button>
+                        </div>
+                        <div id="allocationRows" class="space-y-2"></div>
+                        <div class="mt-3 pt-3 border-t border-border-dark flex justify-between items-center text-sm">
+                            <span class="text-text-muted font-medium">Total Alokasi:</span>
+                            <span id="totalAllocationBadge" class="font-bold text-green-400">100% (Rp ${data.net_income.toLocaleString('id-ID')})</span>
+                        </div>
+                    </div>
+                `;
+            }
+
             document.getElementById('previewContent').innerHTML = html;
+
+            if (data.net_income > 0) {
+                initAllocations(data);
+            }
+        }
+
+        function initAllocations(data) {
+            const container = document.getElementById('allocationRows');
+            container.innerHTML = '';
+            const defaultCoaId = data.default_retained_id || (data.allocation_accounts[0]?.id ?? '');
+            addAllocationRow(defaultCoaId, 100);
+        }
+
+        function addAllocationRow(selectedCoaId = '', percentage = '') {
+            const container = document.getElementById('allocationRows');
+            const accounts = previewData?.allocation_accounts || [];
+            const row = document.createElement('div');
+            row.className = 'allocation-row grid grid-cols-1 md:grid-cols-12 gap-2 items-center';
+
+            const optionsHtml = accounts.map(acc => {
+                const selected = String(acc.id) === String(selectedCoaId) ? 'selected' : '';
+                return `<option value="${acc.id}" ${selected}>${acc.code} - ${acc.name} (${acc.type})</option>`;
+            }).join('');
+
+            row.innerHTML = `
+                <div class="md:col-span-6">
+                    <select class="alloc-coa w-full px-3 py-2 rounded-lg bg-surface-dark border border-border-dark text-white text-sm focus:border-primary focus:ring-primary">
+                        <option value="">-- Pilih Akun Tujuan --</option>
+                        ${optionsHtml}
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <div class="relative">
+                        <input type="number" step="0.01" min="0.01" max="100" value="${percentage}" oninput="recalcAllocations()" placeholder="0" class="alloc-pct w-full px-3 py-2 pr-7 rounded-lg bg-surface-dark border border-border-dark text-white text-sm focus:border-primary focus:ring-primary" />
+                        <span class="absolute right-2.5 top-2 text-text-muted text-sm">%</span>
+                    </div>
+                </div>
+                <div class="md:col-span-3 text-right text-sm text-text-muted alloc-amount">
+                    Rp 0
+                </div>
+                <div class="md:col-span-1 text-right">
+                    <button type="button" onclick="removeAllocationRow(this)" class="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 transition" title="Hapus">
+                        <span class="material-symbols-outlined text-lg">delete</span>
+                    </button>
+                </div>
+            `;
+            container.appendChild(row);
+            recalcAllocations();
+        }
+
+        function removeAllocationRow(btn) {
+            const rows = document.querySelectorAll('#allocationRows .allocation-row');
+            if (rows.length <= 1) {
+                alert('Minimal harus ada 1 baris alokasi laba.');
+                return;
+            }
+            btn.closest('.allocation-row').remove();
+            recalcAllocations();
+        }
+
+        function recalcAllocations() {
+            if (!previewData || previewData.net_income <= 0) return;
+            const netIncome = previewData.net_income;
+            const rows = document.querySelectorAll('#allocationRows .allocation-row');
+            let totalPct = 0;
+
+            rows.forEach(row => {
+                const pct = parseFloat(row.querySelector('.alloc-pct').value) || 0;
+                totalPct += pct;
+                const amount = Math.round(netIncome * (pct / 100));
+                row.querySelector('.alloc-amount').textContent = 'Rp ' + amount.toLocaleString('id-ID');
+            });
+
+            const badge = document.getElementById('totalAllocationBadge');
+            const isValid = Math.abs(totalPct - 100) <= 0.01;
+            badge.className = `font-bold ${isValid ? 'text-green-400' : 'text-red-400'}`;
+            badge.textContent = `${totalPct.toFixed(2).replace(/\.00$/, '')}% (Rp ${Math.round(netIncome * (totalPct / 100)).toLocaleString('id-ID')})`;
         }
 
         function hidePreview() {
@@ -187,16 +289,56 @@
         }
 
         async function executeClosing() {
-            if (!confirm('Yakin ingin melakukan tutup buku? Proses ini tidak dapat dibatalkan.')) return;
-            
             const year = document.getElementById('year').value;
             const month = document.getElementById('month').value;
+
+            let allocations = null;
+            if (previewData && previewData.net_income > 0) {
+                const rows = document.querySelectorAll('#allocationRows .allocation-row');
+                allocations = [];
+                let totalPct = 0;
+                const usedCoa = new Set();
+
+                for (const row of rows) {
+                    const coaId = row.querySelector('.alloc-coa').value;
+                    const pct = parseFloat(row.querySelector('.alloc-pct').value) || 0;
+
+                    if (!coaId) {
+                        alert('Semua baris alokasi harus memilih akun tujuan.');
+                        return;
+                    }
+                    if (usedCoa.has(coaId)) {
+                        alert('Akun alokasi tidak boleh duplikat.');
+                        return;
+                    }
+                    if (pct <= 0) {
+                        alert('Persentase alokasi harus lebih dari 0%.');
+                        return;
+                    }
+
+                    usedCoa.add(coaId);
+                    totalPct += pct;
+                    allocations.push({ coa_id: parseInt(coaId), percentage: pct });
+                }
+
+                if (Math.abs(totalPct - 100) > 0.01) {
+                    alert('Total persentase alokasi laba harus tepat 100%.');
+                    return;
+                }
+            }
+
+            if (!confirm('Yakin ingin melakukan tutup buku? Proses ini tidak dapat dibatalkan.')) return;
 
             const btn = document.getElementById('executeBtn');
             btn.disabled = true;
             btn.innerHTML = '<span class="material-symbols-outlined text-xl animate-spin">progress_activity</span> Memproses...';
 
             try {
+                const payload = { year: parseInt(year), month: month ? parseInt(month) : null };
+                if (allocations) {
+                    payload.allocations = allocations;
+                }
+
                 const response = await fetch('/journals/closing/execute', {
                     method: 'POST',
                     headers: {
@@ -204,7 +346,7 @@
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
                     },
-                    body: JSON.stringify({ year: parseInt(year), month: month ? parseInt(month) : null })
+                    body: JSON.stringify(payload)
                 });
 
                 const result = await response.json();
