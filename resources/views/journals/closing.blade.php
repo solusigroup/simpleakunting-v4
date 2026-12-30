@@ -18,7 +18,7 @@
     <!-- Period Selection -->
     <div class="rounded-2xl border border-border-dark bg-surface-dark/30 p-6 mb-6">
         <h3 class="text-lg font-bold text-white mb-4">Pilih Periode</h3>
-        <form id="closingForm" class="space-y-4">
+        <form id="closingForm" class="space-y-4" onsubmit="event.preventDefault();">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-text-muted mb-2">Tahun</label>
