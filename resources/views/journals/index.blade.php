@@ -14,6 +14,11 @@
 
     <!-- Filters -->
     <div class="flex items-center gap-4 mb-6 flex-wrap">
+        <div class="flex items-center gap-2 px-4 py-2 rounded-full border border-border-dark bg-surface-dark/30 flex-1 min-w-[240px] max-w-md">
+            <span class="material-symbols-outlined text-text-muted">search</span>
+            <input type="text" id="searchInput" placeholder="Cari deskripsi atau nominal..."
+                   class="bg-transparent border-0 text-white placeholder-text-muted text-sm focus:ring-0 w-full">
+        </div>
         <div class="flex items-center gap-2 px-4 py-2 rounded-full border border-border-dark bg-surface-dark/30">
             <select id="sourceFilter" class="bg-transparent border-0 text-white text-sm focus:ring-0">
                 <option value="">Semua Sumber</option>
@@ -283,12 +288,14 @@
         }
 
         async function loadJournals() {
+            const search = document.getElementById('searchInput').value.trim();
             const source = document.getElementById('sourceFilter').value;
             const unitId = document.getElementById('unitFilter').value;
             const start = document.getElementById('dateStart').value;
             const end = document.getElementById('dateEnd').value;
             
             let url = '/journals?';
+            if (search) url += `search=${encodeURIComponent(search)}&`;
             if (source) url += `source=${source}&`;
             if (unitId) url += `unit_id=${unitId}&`;
             if (start) url += `date_start=${start}&`;
@@ -648,6 +655,17 @@
         document.getElementById('dateStart').value = `${year}-${month}-01`; // First day of current month
         document.getElementById('dateEnd').value = `${year}-${month}-${day}`; // Today
 
+        let searchTimeout;
+        document.getElementById('searchInput').addEventListener('input', () => {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(loadJournals, 300);
+        });
+        document.getElementById('searchInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                clearTimeout(searchTimeout);
+                loadJournals();
+            }
+        });
         document.getElementById('sourceFilter').addEventListener('change', loadJournals);
         document.getElementById('unitFilter').addEventListener('change', loadJournals);
         document.getElementById('dateStart').addEventListener('change', loadJournals);

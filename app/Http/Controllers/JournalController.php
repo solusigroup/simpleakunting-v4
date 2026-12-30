@@ -45,6 +45,24 @@ class JournalController extends Controller
             $query->where('business_unit_id', $request->unit_id);
         }
 
+        // Search filter (Deskripsi atau Nominal Debet/Kredit)
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $numeric = preg_replace('/[^0-9]/', '', $search);
+            $isNumericQuery = $numeric !== '' && preg_match('/^\s*(Rp\.?\s*)?[\d.,]+\s*$/i', $search);
+
+            $query->where(function ($q) use ($search, $numeric, $isNumericQuery) {
+                $q->where('description', 'like', "%{$search}%");
+                if ($isNumericQuery) {
+                    $amount = (float) $numeric;
+                    $q->orWhereHas('items', function ($itemQuery) use ($amount) {
+                        $itemQuery->where('debit', $amount)
+                                  ->orWhere('credit', $amount);
+                    });
+                }
+            });
+        }
+
         $journals = $query->paginate(20);
 
         if ($request->wantsJson()) {
