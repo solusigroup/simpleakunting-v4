@@ -251,6 +251,7 @@ Route::middleware([
             Route::post('/purchases', [PurchaseController::class, 'store'])->name('purchases.store');
         });
         Route::get('/purchases/{id}', [PurchaseController::class, 'show'])->name('purchases.show');
+        Route::delete('/purchases/{id}', [PurchaseController::class, 'destroy'])->name('purchases.destroy');
         
         // ==========================================
         // CASH TRANSACTIONS
@@ -274,6 +275,7 @@ Route::middleware([
         Route::get('/journals', [JournalController::class, 'index'])->name('journals.index');
         Route::middleware('throttle:60,1')->group(function () {
             Route::post('/journals/manual', [JournalController::class, 'storeManual'])->name('journals.manual');
+            Route::post('/journals/ai-draft', [JournalController::class, 'aiDraft'])->name('journals.ai-draft');
         });
         Route::put('/journals/{id}', [JournalController::class, 'updateManual'])->name('journals.update-manual')->where('id', '[0-9]+');
         Route::patch('/journals/{id}/toggle-post', [JournalController::class, 'togglePost'])->name('journals.toggle-post');

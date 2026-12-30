@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Journal;
 use App\Models\JournalItem;
+use App\Services\JournalAiAssistantService;
 use App\Traits\ValidatesCashBalance;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -448,5 +449,32 @@ class JournalController extends Controller
             'message' => 'Jurnal manual berhasil diperbarui.',
             'data' => $updatedJournal->load('items.account'),
         ]);
+    }
+
+    /**
+     * POST /journals/ai-draft
+     * Generate a journal draft from natural-language text using Gemini AI.
+     */
+    public function aiDraft(Request $request, JournalAiAssistantService $aiService): JsonResponse
+    {
+        $validated = $request->validate([
+            'prompt' => ['required', 'string', 'min:5', 'max:1000'],
+        ]);
+
+        $company = $request->user()->company;
+
+        try {
+            $draft = $aiService->generateDraft($company->id, $validated['prompt']);
+
+            return response()->json([
+                'success' => true,
+                'data' => $draft,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
     }
 }

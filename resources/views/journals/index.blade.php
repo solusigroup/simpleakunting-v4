@@ -79,6 +79,26 @@
                     </button>
                 </div>
                 <form id="journalForm" class="p-6 space-y-4 overflow-y-auto max-h-[70vh]">
+                    <!-- AI Asisten Input Jurnal (Gemini) -->
+                    <div class="p-4 rounded-xl bg-surface-dark/80 border border-primary/30 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label for="aiPromptInput" class="text-sm font-semibold text-primary flex items-center gap-1.5">
+                                <span class="material-symbols-outlined text-base">auto_awesome</span>
+                                Asisten AI (Gemini) - Buat Draft Jurnal
+                            </label>
+                            <span id="aiDraftStatus" class="text-xs text-text-muted"></span>
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input type="text" id="aiPromptInput"
+                                   placeholder="Contoh: Bayar tagihan listrik bulan ini Rp 450.000 tunai dari kas"
+                                   class="flex-1 px-4 py-2.5 rounded-xl bg-background-dark border border-border-dark text-white placeholder-text-muted text-sm focus:border-primary focus:ring-primary">
+                            <button type="button" id="aiGenerateBtn" onclick="generateAiDraft()"
+                                    class="px-4 py-2.5 rounded-xl bg-primary/20 hover:bg-primary/30 text-primary font-medium text-sm border border-primary/40 transition whitespace-nowrap">
+                                Generate Draft
+                            </button>
+                        </div>
+                    </div>
+
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <label class="block text-sm font-medium text-text-muted mb-2">Tanggal</label>
@@ -475,6 +495,72 @@
         function closeModal() {
             document.getElementById('journalModal').classList.add('hidden');
             editingJournalId = null;
+        }
+
+        async function generateAiDraft() {
+            const promptInput = document.getElementById('aiPromptInput');
+            const statusEl = document.getElementById('aiDraftStatus');
+            const btn = document.getElementById('aiGenerateBtn');
+            const prompt = promptInput.value.trim();
+
+            if (prompt.length < 5) {
+                statusEl.textContent = 'Masukkan deskripsi transaksi minimal 5 karakter.';
+                statusEl.className = 'text-xs text-red-400';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Memproses...';
+            statusEl.textContent = 'Menghubungi Gemini AI...';
+            statusEl.className = 'text-xs text-text-muted';
+
+            try {
+                const res = await fetch('{{ route("journals.ai-draft") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ prompt })
+                });
+
+                const result = await res.json();
+
+                if (!res.ok || !result.success) {
+                    throw new Error(result.message || 'Gagal membuat draft jurnal.');
+                }
+
+                const draft = result.data;
+                if (draft.date) {
+                    document.getElementById('date').value = draft.date;
+                }
+                if (draft.description) {
+                    document.getElementById('description').value = draft.description;
+                }
+
+                document.getElementById('linesBody').innerHTML = '';
+                lineCount = 0;
+
+                if (Array.isArray(draft.items) && draft.items.length > 0) {
+                    draft.items.forEach(item => {
+                        addLine(item.coa_id, item.debit, item.credit);
+                    });
+                } else {
+                    addLine();
+                    addLine();
+                }
+
+                updateTotals();
+                statusEl.textContent = 'Draft siap! Silakan periksa sebelum menyimpan.';
+                statusEl.className = 'text-xs text-emerald-400';
+            } catch (err) {
+                statusEl.textContent = err.message;
+                statusEl.className = 'text-xs text-red-400';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Generate Draft';
+            }
         }
 
         async function editJournal(id) {
