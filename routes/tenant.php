@@ -286,6 +286,8 @@ Route::middleware([
         Route::get('/journals/closing', function () {
             return view('journals.closing');
         })->name('journals.closing');
+        Route::post('/journals/closing/preview', [\App\Http\Controllers\ClosingController::class, 'preview'])->name('journals.closing.preview');
+        Route::post('/journals/closing/execute', [\App\Http\Controllers\ClosingController::class, 'execute'])->name('journals.closing.execute');
         Route::get('/journals/adjustment', function () {
             $accounts = \App\Models\ChartOfAccount::where('company_id', auth()->user()->company_id)
                 ->where('is_parent', false)
