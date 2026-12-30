@@ -213,8 +213,14 @@
         function initAllocations(data) {
             const container = document.getElementById('allocationRows');
             container.innerHTML = '';
-            const defaultCoaId = data.default_retained_id || (data.allocation_accounts[0]?.id ?? '');
-            addAllocationRow(defaultCoaId, 100);
+            if (Array.isArray(data.preset_allocations) && data.preset_allocations.length > 0) {
+                data.preset_allocations.forEach(item => {
+                    addAllocationRow(item.coa_id, item.percentage);
+                });
+            } else {
+                const defaultCoaId = data.default_retained_id || (data.allocation_accounts[0]?.id ?? '');
+                addAllocationRow(defaultCoaId, 100);
+            }
         }
 
         function addAllocationRow(selectedCoaId = '', percentage = '') {

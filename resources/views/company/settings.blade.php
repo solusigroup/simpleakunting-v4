@@ -307,6 +307,75 @@
                 </div>
             </div>
 
+            <!-- Preset Alokasi Laba Tutup Buku -->
+            <div class="pt-6 border-t border-border-dark">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                            <span class="material-symbols-outlined text-primary">pie_chart</span>
+                            Preset Alokasi Laba Tutup Buku
+                        </h3>
+                        <p class="text-sm text-text-muted mt-1">
+                            Atur persentase default pembagian laba periode berjalan (misal: Laba Ditahan, Dividen, Dana Diklat, PADesa). Total harus 100% jika diisi.
+                        </p>
+                    </div>
+                    <button type="button" onclick="addPresetRow()"
+                            class="px-3 py-2 rounded-xl bg-primary/20 text-primary hover:bg-primary/30 text-xs font-semibold flex items-center gap-1 transition">
+                        <span class="material-symbols-outlined text-sm">add</span>
+                        Tambah Baris
+                    </button>
+                </div>
+
+                @error('closing_allocations')
+                    <div class="mb-3 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+                        {{ $message }}
+                    </div>
+                @enderror
+
+                <div id="presetAllocationRows" class="space-y-2">
+                    @php
+                        $presetAllocations = old('closing_allocations', $company->closing_allocations ?? []);
+                    @endphp
+                    @foreach($presetAllocations as $idx => $preset)
+                        <div class="preset-row grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                            <div class="md:col-span-8">
+                                <select name="closing_allocations[{{ $idx }}][coa_id]"
+                                        class="w-full px-3 py-2.5 rounded-xl bg-background-dark border border-border-dark text-white text-sm focus:border-primary focus:ring-primary">
+                                    <option value="">-- Pilih Akun Tujuan --</option>
+                                    @foreach($allocationAccounts as $acc)
+                                        <option value="{{ $acc->id }}" {{ ($preset['coa_id'] ?? '') == $acc->id ? 'selected' : '' }}>
+                                            {{ $acc->code }} - {{ $acc->name }} ({{ $acc->type }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="md:col-span-3">
+                                <div class="relative">
+                                    <input type="number" step="0.01" min="0.01" max="100"
+                                           name="closing_allocations[{{ $idx }}][percentage]"
+                                           value="{{ $preset['percentage'] ?? '' }}"
+                                           oninput="recalcPresetTotal()"
+                                           placeholder="0"
+                                           class="preset-pct w-full px-3 py-2.5 pr-7 rounded-xl bg-background-dark border border-border-dark text-white text-sm focus:border-primary focus:ring-primary">
+                                    <span class="absolute right-3 top-2.5 text-text-muted text-sm">%</span>
+                                </div>
+                            </div>
+                            <div class="md:col-span-1 text-right">
+                                <button type="button" onclick="removePresetRow(this)"
+                                        class="p-2 rounded-lg text-red-400 hover:bg-red-500/10 transition" title="Hapus">
+                                    <span class="material-symbols-outlined text-lg">delete</span>
+                                </button>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="mt-3 flex justify-between items-center text-sm">
+                    <span class="text-text-muted">Total Preset Alokasi:</span>
+                    <span id="presetTotalBadge" class="font-bold text-text-muted">0%</span>
+                </div>
+            </div>
+
             <!-- Submit Button -->
             <div class="flex justify-end gap-3 pt-6 border-t border-border-dark">
                 <a href="{{ route('dashboard') }}" 
@@ -345,6 +414,70 @@
                 info.classList.add('hidden');
             }
         });
+
+        let presetRowIndex = {{ count(old('closing_allocations', $company->closing_allocations ?? [])) }};
+        const presetAccounts = @json($allocationAccounts);
+
+        function addPresetRow() {
+            const container = document.getElementById('presetAllocationRows');
+            const idx = presetRowIndex++;
+            const row = document.createElement('div');
+            row.className = 'preset-row grid grid-cols-1 md:grid-cols-12 gap-2 items-center';
+
+            const optionsHtml = presetAccounts.map(acc =>
+                `<option value="${acc.id}">${acc.code} - ${acc.name} (${acc.type})</option>`
+            ).join('');
+
+            row.innerHTML = `
+                <div class="md:col-span-8">
+                    <select name="closing_allocations[${idx}][coa_id]"
+                            class="w-full px-3 py-2.5 rounded-xl bg-background-dark border border-border-dark text-white text-sm focus:border-primary focus:ring-primary">
+                        <option value="">-- Pilih Akun Tujuan --</option>
+                        ${optionsHtml}
+                    </select>
+                </div>
+                <div class="md:col-span-3">
+                    <div class="relative">
+                        <input type="number" step="0.01" min="0.01" max="100"
+                               name="closing_allocations[${idx}][percentage]"
+                               oninput="recalcPresetTotal()"
+                               placeholder="0"
+                               class="preset-pct w-full px-3 py-2.5 pr-7 rounded-xl bg-background-dark border border-border-dark text-white text-sm focus:border-primary focus:ring-primary">
+                        <span class="absolute right-3 top-2.5 text-text-muted text-sm">%</span>
+                    </div>
+                </div>
+                <div class="md:col-span-1 text-right">
+                    <button type="button" onclick="removePresetRow(this)"
+                            class="p-2 rounded-lg text-red-400 hover:bg-red-500/10 transition" title="Hapus">
+                        <span class="material-symbols-outlined text-lg">delete</span>
+                    </button>
+                </div>
+            `;
+            container.appendChild(row);
+            recalcPresetTotal();
+        }
+
+        function removePresetRow(btn) {
+            btn.closest('.preset-row').remove();
+            recalcPresetTotal();
+        }
+
+        function recalcPresetTotal() {
+            const inputs = document.querySelectorAll('#presetAllocationRows .preset-pct');
+            let total = 0;
+            inputs.forEach(inp => { total += parseFloat(inp.value) || 0; });
+            const badge = document.getElementById('presetTotalBadge');
+            if (inputs.length === 0) {
+                badge.className = 'font-bold text-text-muted';
+                badge.textContent = 'Belum diatur (default 100% Laba Ditahan)';
+                return;
+            }
+            const isValid = Math.abs(total - 100) <= 0.01;
+            badge.className = `font-bold ${isValid ? 'text-green-400' : 'text-red-400'}`;
+            badge.textContent = `${total.toFixed(2).replace(/\.00$/, '')}%`;
+        }
+
+        recalcPresetTotal();
     </script>
     @endpush
 </x-app-layout>

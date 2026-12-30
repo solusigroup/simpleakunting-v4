@@ -121,6 +121,7 @@ class ClosingController extends Controller
                 'net_income' => $netIncome,
                 'allocation_accounts' => $allocationAccounts,
                 'default_retained_id' => $defaultRetainedId,
+                'preset_allocations' => $company->closing_allocations ?? [],
             ],
         ]);
     }
