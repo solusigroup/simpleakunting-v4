@@ -100,6 +100,28 @@ class Journal extends Model
     }
 
     /**
+     * Boot model events to sync linked invoice status when journal posting changes.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (Journal $journal) {
+            if (!$journal->wasChanged('is_posted')) {
+                return;
+            }
+
+            if ($journal->is_posted) {
+                Invoice::where('journal_id', $journal->id)
+                    ->where('status', 'Draft')
+                    ->update(['status' => 'Posted']);
+            } else {
+                Invoice::where('journal_id', $journal->id)
+                    ->where('status', 'Posted')
+                    ->update(['status' => 'Draft']);
+            }
+        });
+    }
+
+    /**
      * Scope for posted journals.
      */
     public function scopePosted($query)
