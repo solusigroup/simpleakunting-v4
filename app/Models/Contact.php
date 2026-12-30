@@ -44,6 +44,11 @@ class Contact extends Model
         return $this->hasMany(Invoice::class);
     }
 
+    public function journals(): HasMany
+    {
+        return $this->hasMany(Journal::class);
+    }
+
     /**
      * Scope for customers.
      */

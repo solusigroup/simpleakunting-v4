@@ -161,13 +161,30 @@ class ContactController extends Controller
         $user = $request->user();
         
         $contact = Contact::where('company_id', $user->company_id)
-            ->with(['invoices' => function($query) {
-                $query->orderBy('date', 'desc')
-                    ->with(['items.inventory', 'items.account']);
-            }])
+            ->with([
+                'invoices' => function ($query) {
+                    $query->orderBy('date', 'desc')
+                        ->with(['items.inventory', 'items.account']);
+                },
+                'journals' => function ($query) {
+                    $query->orderBy('date', 'desc')
+                        ->with('items');
+                },
+            ])
             ->withCount('invoices')
             ->withSum('invoices', 'total')
             ->findOrFail($id);
+
+        // Exclude journals already represented by an invoice
+        $invoiceJournalIds = $contact->invoices->pluck('journal_id')->filter()->all();
+        $standaloneJournals = $contact->journals
+            ->reject(fn ($j) => in_array($j->id, $invoiceJournalIds))
+            ->values()
+            ->map(function ($j) {
+                $j->total_amount = $j->items->sum('debit');
+                return $j;
+            });
+        $contact->setRelation('journals', $standaloneJournals);
 
         return response()->json([
             'success' => true,

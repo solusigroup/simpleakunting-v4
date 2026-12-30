@@ -286,17 +286,38 @@
                     ` : ''}
                 </div>
                 
-                <h4 class="text-white font-bold mb-4">Riwayat Transaksi (${contact.invoices?.length || 0})</h4>
+                <h4 class="text-white font-bold mb-4">Riwayat Transaksi (${(contact.invoices?.length || 0) + (contact.journals?.length || 0)})</h4>
             `;
 
-            if (contact.invoices && contact.invoices.length > 0) {
+            const transactions = [
+                ...(contact.invoices || []).map(inv => ({
+                    kind: 'invoice',
+                    id: inv.id,
+                    date: inv.date,
+                    number: inv.invoice_number,
+                    type: inv.type,
+                    total: parseFloat(inv.total || 0),
+                    status: inv.status,
+                })),
+                ...(contact.journals || []).map(j => ({
+                    kind: 'journal',
+                    id: j.id,
+                    date: j.date,
+                    number: j.reference || ('JRN-' + j.id),
+                    type: 'Payment',
+                    total: parseFloat(j.total_amount || 0),
+                    status: j.is_posted ? 'Posted' : 'Draft',
+                })),
+            ].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            if (transactions.length > 0) {
                 html += `
                     <div class="overflow-x-auto">
                         <table class="w-full">
                             <thead>
                                 <tr class="border-b border-border-dark">
                                     <th class="p-3 text-left text-xs font-bold text-text-muted uppercase">Tanggal</th>
-                                    <th class="p-3 text-left text-xs font-bold text-text-muted uppercase">No. Invoice</th>
+                                    <th class="p-3 text-left text-xs font-bold text-text-muted uppercase">No. Invoice / Ref</th>
                                     <th class="p-3 text-left text-xs font-bold text-text-muted uppercase">Tipe</th>
                                     <th class="p-3 text-right text-xs font-bold text-text-muted uppercase">Total</th>
                                     <th class="p-3 text-center text-xs font-bold text-text-muted uppercase">Status</th>
@@ -304,27 +325,29 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                ${contact.invoices.map(inv => `
+                                ${transactions.map(tx => `
                                     <tr class="border-b border-border-dark/50 hover:bg-surface-dark/50">
-                                        <td class="p-3 text-white">${new Date(inv.date).toLocaleDateString('id-ID')}</td>
-                                        <td class="p-3 text-white font-mono">${inv.invoice_number}</td>
+                                        <td class="p-3 text-white">${new Date(tx.date).toLocaleDateString('id-ID')}</td>
+                                        <td class="p-3 text-white font-mono">${tx.number}</td>
                                         <td class="p-3">
-                                            <span class="px-2 py-1 rounded text-xs font-medium ${inv.type === 'Sales' ? 'bg-primary/20 text-primary' : 'bg-orange-500/20 text-orange-400'}">
-                                                ${inv.type === 'Sales' ? 'Penjualan' : 'Pembelian'}
+                                            <span class="px-2 py-1 rounded text-xs font-medium ${tx.type === 'Sales' ? 'bg-primary/20 text-primary' : tx.type === 'Purchase' ? 'bg-orange-500/20 text-orange-400' : 'bg-purple-500/20 text-purple-400'}">
+                                                ${tx.type === 'Sales' ? 'Penjualan' : tx.type === 'Purchase' ? 'Pembelian' : 'Pembayaran / Jurnal'}
                                             </span>
                                         </td>
-                                        <td class="p-3 text-right text-white font-mono">Rp ${parseFloat(inv.total).toLocaleString('id-ID')}</td>
+                                        <td class="p-3 text-right text-white font-mono">Rp ${tx.total.toLocaleString('id-ID')}</td>
                                         <td class="p-3 text-center">
-                                            <span class="px-2 py-1 rounded text-xs font-medium ${inv.status === 'Paid' ? 'bg-green-500/20 text-green-400' : inv.status === 'Posted' ? 'bg-blue-500/20 text-blue-400' : 'bg-gray-500/20 text-gray-400'}">
-                                                ${inv.status}
+                                            <span class="px-2 py-1 rounded text-xs font-medium ${tx.status === 'Paid' ? 'bg-green-500/20 text-green-400' : tx.status === 'Posted' ? 'bg-blue-500/20 text-blue-400' : 'bg-gray-500/20 text-gray-400'}">
+                                                ${tx.status}
                                             </span>
                                         </td>
                                         <td class="p-3">
-                                            <button onclick="deleteInvoice('${inv.type === 'Sales' ? 'sales' : 'purchases'}', ${inv.id})" 
+                                            ${tx.kind === 'invoice' ? `
+                                            <button onclick="deleteInvoice('${tx.type === 'Sales' ? 'sales' : 'purchases'}', ${tx.id})" 
                                                     class="text-text-muted hover:text-accent-red transition" 
                                                     title="Hapus">
                                                 <span class="material-symbols-outlined text-xl">delete</span>
                                             </button>
+                                            ` : ''}
                                         </td>
                                     </tr>
                                 `).join('')}
