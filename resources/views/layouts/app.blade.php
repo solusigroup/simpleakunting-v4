@@ -89,7 +89,7 @@
                 display: none !important;
             }
             
-            body, main, html, .flex, .min-h-screen {
+            body, main, html, .min-h-screen {
                 background: #ffffff !important;
                 background-color: #ffffff !important;
                 color: #0f172a !important;
@@ -223,6 +223,55 @@
         {{-- MAIN CONTENT                                 --}}
         {{-- ============================================ --}}
         <main class="flex-1 min-w-0 min-h-screen overflow-x-hidden">
+            @if(request()->routeIs('reports.*'))
+                @php
+                    $printCompany = auth()->user()?->company ?? \App\Models\Company::first();
+                @endphp
+                {{-- Kop Surat Resmi Korporasi (Print Only) --}}
+                <div class="hidden print:block mb-4">
+                    <div style="display: flex; align-items: flex-start; justify-content: space-between; padding-bottom: 10px;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            @if(!empty($printCompany?->logo) && file_exists(public_path('storage/' . $printCompany->logo)))
+                                <img src="{{ asset('storage/' . $printCompany->logo) }}" alt="{{ $printCompany->name }}" style="height: 54px; width: 54px; object-fit: contain; border-radius: 6px;">
+                            @else
+                                <div style="width: 50px; height: 50px; background-color: #0f172a; border: 2px solid #f59e0b; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #f59e0b; font-size: 18pt; font-weight: 800; flex-shrink: 0;">
+                                    {{ strtoupper(substr($printCompany->name ?? 'S', 0, 1)) }}
+                                </div>
+                            @endif
+                            <div>
+                                <div style="font-size: 13.5pt; font-weight: 800; color: #0f172a; line-height: 1.2;">
+                                    {{ $printCompany->name ?? 'Nama Perusahaan' }}
+                                </div>
+                                <div style="font-size: 8.5pt; color: #475569; line-height: 1.35; margin-top: 2px;">
+                                    @if(!empty($printCompany?->address))
+                                        {{ $printCompany->address }}<br>
+                                    @endif
+                                    @if(!empty($printCompany?->phone) || !empty($printCompany?->email))
+                                        @if(!empty($printCompany?->phone))<strong>Telp:</strong> {{ $printCompany->phone }}@endif
+                                        @if(!empty($printCompany?->phone) && !empty($printCompany?->email)) &bull; @endif
+                                        @if(!empty($printCompany?->email))<strong>Email:</strong> {{ $printCompany->email }}@endif
+                                        <br>
+                                    @endif
+                                    @if(!empty($printCompany?->npwp))
+                                        <strong>NPWP:</strong> {{ $printCompany->npwp }}
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                        <div style="text-align: right; flex-shrink: 0;">
+                            <span style="display: inline-block; background-color: #0f172a; color: #f59e0b; font-size: 7.5pt; font-weight: 700; letter-spacing: 0.8px; padding: 3px 9px; border-radius: 4px; border: 1px solid #f59e0b; text-transform: uppercase;">
+                                SAK-EP
+                            </span>
+                            <div style="font-size: 7.5pt; color: #64748b; margin-top: 5px;">
+                                Dicetak: {{ now()->format('d/m/Y H:i') }} WIB
+                            </div>
+                        </div>
+                    </div>
+                    <div style="border-top: 2px solid #0f172a; margin-bottom: 2px;"></div>
+                    <div style="border-top: 1px solid #cbd5e1;"></div>
+                </div>
+            @endif
+
             <!-- Header with toggle -->
             <header class="sticky top-0 z-10 bg-background-dark/95 backdrop-blur border-b border-border-dark">
                 <div class="px-4 sm:px-8 py-4">
@@ -247,6 +296,40 @@
             <div class="p-4 sm:p-8">
                 {{ $slot }}
             </div>
+
+            @if(request()->routeIs('reports.*'))
+                {{-- Otorisasi Tanda Tangan Pejabat (Print Only) --}}
+                <div class="hidden print:block mt-8 pt-4" style="page-break-inside: avoid;">
+                    <div style="text-align: right; font-size: 9pt; color: #334155; margin-bottom: 14px;">
+                        {{ \App\Helpers\ReportHelper::extractCity($printCompany->address ?? '') }},
+                        {{ \App\Helpers\ReportHelper::formatDate(now(), 'd F Y') }}
+                    </div>
+                    <table style="width: 100%; border-collapse: collapse; border: none;">
+                        <tr>
+                            <td style="width: 50%; text-align: center; vertical-align: top; padding: 8px 16px; border: none !important;">
+                                <div style="font-size: 9pt; color: #475569; margin-bottom: 2px;">Mengetahui,</div>
+                                <div style="font-size: 9pt; font-weight: 700; color: #0f172a; margin-bottom: 48px;">
+                                    {{ $printCompany->director_title ?? 'Direktur Utama' }}
+                                </div>
+                                <div style="border-bottom: 1px solid #0f172a; width: 65%; margin: 0 auto 4px auto;"></div>
+                                <div style="font-size: 9.5pt; font-weight: 700; color: #0f172a;">
+                                    {{ $printCompany->director_name ?? '(____________________)' }}
+                                </div>
+                            </td>
+                            <td style="width: 50%; text-align: center; vertical-align: top; padding: 8px 16px; border: none !important;">
+                                <div style="font-size: 9pt; color: #475569; margin-bottom: 2px;">Menyetujui,</div>
+                                <div style="font-size: 9pt; font-weight: 700; color: #0f172a; margin-bottom: 48px;">
+                                    {{ $printCompany->secretary_title ?? 'Kepala Keuangan' }}
+                                </div>
+                                <div style="border-bottom: 1px solid #0f172a; width: 65%; margin: 0 auto 4px auto;"></div>
+                                <div style="font-size: 9.5pt; font-weight: 700; color: #0f172a;">
+                                    {{ $printCompany->secretary_name ?? '(____________________)' }}
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            @endif
         </main>
     </div>
 
