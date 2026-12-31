@@ -58,8 +58,17 @@
         html:not(.dark) select option { background-color: #ffffff; color: #1a2e22; }
         html.dark select option { background-color: #1a2e22; color: #ffffff; }
 
-        /* Print Styles */
+        /* Print Styles - Corporate Aesthetic (SimpleAkunting v3-6 Standard) */
+        @page {
+            margin: 14mm 12mm;
+        }
+
         @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
             /* Hide sidebar, navigation, controls, buttons, forms, scrollbars */
             aside,
             header button,
@@ -83,7 +92,9 @@
             body, main, html, .flex, .min-h-screen {
                 background: #ffffff !important;
                 background-color: #ffffff !important;
-                color: #000000 !important;
+                color: #0f172a !important;
+                font-size: 9.5pt !important;
+                line-height: 1.4 !important;
                 display: block !important;
                 min-height: 0 !important;
                 height: auto !important;
@@ -100,10 +111,10 @@
             
             header {
                 background: transparent !important;
-                border-bottom: none !important;
+                border-bottom: 2px solid #0f172a !important;
                 position: static !important;
                 padding: 0 0 10px 0 !important;
-                margin-bottom: 20px !important;
+                margin-bottom: 16px !important;
             }
             
             .p-4, .sm:p-8, .p-6, .p-8 {
@@ -112,7 +123,7 @@
             }
             
             .rounded-2xl, .rounded-xl, .border, .bg-surface-dark\/30, .bg-surface-highlight\/30, .bg-surface-dark {
-                border: none !important;
+                border-color: #e2e8f0 !important;
                 background: transparent !important;
                 box-shadow: none !important;
             }
@@ -121,28 +132,49 @@
                 width: 100% !important;
                 border-collapse: collapse !important;
                 margin-top: 10px !important;
+                font-size: 9pt !important;
             }
             
-            th, td {
-                color: #000000 !important;
-                border-bottom: 1px solid #ddd !important;
-                padding: 8px !important;
+            thead tr {
+                background-color: #0f172a !important;
+                color: #ffffff !important;
             }
-            
+
             th {
-                border-top: 1px solid #000 !important;
-                border-bottom: 2px solid #000 !important;
+                background-color: #0f172a !important;
+                color: #ffffff !important;
+                border: 1px solid #0f172a !important;
+                padding: 7px 8px !important;
+                font-weight: 700 !important;
+                text-transform: uppercase !important;
+                font-size: 8pt !important;
+                letter-spacing: 0.3px !important;
+            }
+            
+            td {
+                color: #1e293b !important;
+                border: 0.5pt solid #e2e8f0 !important;
+                padding: 6px 8px !important;
+            }
+
+            tbody tr:nth-child(even) {
+                background-color: #f8fafc !important;
             }
             
             tfoot tr td {
-                border-top: 2px solid #000 !important;
-                border-bottom: 2px solid #000 !important;
-                font-weight: bold !important;
-                color: #000000 !important;
+                background-color: #f1f5f9 !important;
+                border-top: 1.5pt solid #0f172a !important;
+                border-bottom: 1.5pt solid #0f172a !important;
+                font-weight: 700 !important;
+                color: #0f172a !important;
             }
             
-            h1, h2, h3, h4, h5, h6, p, span, td, th {
-                color: #000000 !important;
+            h1, h2, h3, h4, h5, h6 {
+                color: #0f172a !important;
+            }
+
+            p, span {
+                color: #1e293b !important;
             }
             
             /* Ensure multi-column grids display in a clean stacked format on A4 paper */

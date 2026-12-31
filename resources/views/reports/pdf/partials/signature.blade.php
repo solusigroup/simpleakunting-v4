@@ -1,9 +1,9 @@
 <div class="signature-section">
     <div class="signature-location">
-        <strong>Dibuat di:</strong> {{ $city ?? \App\Helpers\ReportHelper::extractCity($company->address ?? '') }}<br>
-        <strong>Tanggal:</strong> {{ \App\Helpers\ReportHelper::formatDate($date ?? now(), 'd F Y') }}
+        {{ $city ?? \App\Helpers\ReportHelper::extractCity($company->address ?? '') }},
+        {{ \App\Helpers\ReportHelper::formatDate($date ?? now(), 'd F Y') }}
     </div>
-    
+
     <table class="signature-table">
         <tr>
             <td>

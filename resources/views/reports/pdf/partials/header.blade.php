@@ -3,26 +3,32 @@
         @if(!empty($company->logo) && file_exists(public_path('storage/' . $company->logo)))
             <img src="{{ public_path('storage/' . $company->logo) }}" alt="{{ $company->name }}">
         @else
-            <div style="width: 60px; height: 60px; background-color: #2C5F2D; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-size: 24pt; font-weight: bold;">
-                {{ substr($company->name, 0, 1) }}
+            <div class="header-logo-fallback">
+                {{ strtoupper(substr($company->name ?? 'S', 0, 1)) }}
             </div>
         @endif
     </div>
     <div class="header-info">
         <div class="company-name">{{ $company->name ?? 'Nama Perusahaan' }}</div>
         <div class="company-details">
-            @if($company->address)
+            @if(!empty($company->address))
                 {{ $company->address }}<br>
             @endif
-            @if($company->phone || $company->email)
-                @if($company->phone)Telp: {{ $company->phone }}@endif
-                @if($company->phone && $company->email) | @endif
-                @if($company->email)Email: {{ $company->email }}@endif
+            @if(!empty($company->phone) || !empty($company->email))
+                @if(!empty($company->phone))<strong>Telp:</strong> {{ $company->phone }}@endif
+                @if(!empty($company->phone) && !empty($company->email)) &bull; @endif
+                @if(!empty($company->email))<strong>Email:</strong> {{ $company->email }}@endif
                 <br>
             @endif
-            @if($company->npwp)
-                NPWP: {{ $company->npwp }}
+            @if(!empty($company->npwp))
+                <strong>NPWP:</strong> {{ $company->npwp }}
             @endif
         </div>
     </div>
+    <div class="header-badge-box">
+        <span class="kop-badge">SAK-EP</span>
+        <div class="kop-date">Dicetak: {{ $timestamp ?? now()->format('d/m/Y H:i') }} WIB</div>
+    </div>
 </div>
+<div class="kop-divider"></div>
+<div class="kop-divider-sub"></div>
