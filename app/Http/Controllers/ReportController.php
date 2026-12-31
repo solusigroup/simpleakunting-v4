@@ -889,7 +889,7 @@ class ReportController extends Controller
             date('Y-m-d', strtotime($endDate))
         );
 
-        return $pdf->download($filename);
+        return request()->boolean('stream') ? $pdf->stream($filename) : $pdf->download($filename);
     }
 
     /**
@@ -960,7 +960,7 @@ class ReportController extends Controller
             date('Y-m-d')
         );
 
-        return $pdf->download($filename);
+        return request()->boolean('stream') ? $pdf->stream($filename) : $pdf->download($filename);
     }
 
     /**
@@ -1184,7 +1184,7 @@ class ReportController extends Controller
             date('Y-m-d', strtotime($endDate))
         );
 
-        return $pdf->download($filename);
+        return request()->boolean('stream') ? $pdf->stream($filename) : $pdf->download($filename);
     }
 
     /**
@@ -1250,7 +1250,7 @@ class ReportController extends Controller
             date('Y-m-d')
         );
 
-        return $pdf->download($filename);
+        return request()->boolean('stream') ? $pdf->stream($filename) : $pdf->download($filename);
     }
     public function exportCashFlowPDF(Request $request)
 {
@@ -1329,7 +1329,7 @@ class ReportController extends Controller
         str_replace(' ', '_', $company->name), 
         date('Y-m-d', strtotime($endDate))
     );
-    return $pdf->download($filename);
+    return request()->boolean('stream') ? $pdf->stream($filename) : $pdf->download($filename);
 }
 
     /**
@@ -1619,7 +1619,7 @@ class ReportController extends Controller
             date('Y-m-d', strtotime($endDate))
         );
 
-        return $pdf->download($filename);
+        return request()->boolean('stream') ? $pdf->stream($filename) : $pdf->download($filename);
     }
 
     /**
@@ -2007,7 +2007,7 @@ class ReportController extends Controller
             date('Y-m-d', strtotime($endDate))
         );
 
-        return $pdf->download($filename);
+        return request()->boolean('stream') ? $pdf->stream($filename) : $pdf->download($filename);
     }
 
     public function exportTrialBalanceExcel(Request $request)
@@ -2096,7 +2096,7 @@ class ReportController extends Controller
             date('Y-m-d', strtotime($data['period']['end_date']))
         );
 
-        return $pdf->download($filename);
+        return request()->boolean('stream') ? $pdf->stream($filename) : $pdf->download($filename);
     }
 
     public function exportLedgerExcel(Request $request, int $accountId)
@@ -2232,7 +2232,7 @@ class ReportController extends Controller
             date('Y-m-d', strtotime($endDate))
         );
 
-        return $pdf->download($filename);
+        return request()->boolean('stream') ? $pdf->stream($filename) : $pdf->download($filename);
     }
 
     public function exportJournalListExcel(Request $request)
@@ -2345,7 +2345,7 @@ class ReportController extends Controller
             date('Y-m-d', strtotime($data['period']['end_date']))
         );
 
-        return $pdf->download($filename);
+        return request()->boolean('stream') ? $pdf->stream($filename) : $pdf->download($filename);
     }
 
     public function exportSalesReportExcel(Request $request)
@@ -2422,7 +2422,7 @@ class ReportController extends Controller
             date('Y-m-d', strtotime($data['period']['end_date']))
         );
 
-        return $pdf->download($filename);
+        return request()->boolean('stream') ? $pdf->stream($filename) : $pdf->download($filename);
     }
 
     public function exportPurchaseReportExcel(Request $request)

@@ -79,7 +79,7 @@
                             <span class="material-symbols-outlined text-green-500">description</span>
                             <span class="text-white">Export Excel</span>
                         </a>
-                        <a href="#" @click.prevent="window.print(); exportOpen = false" 
+                        <a href="#" @click.prevent="exportPDF(true); exportOpen = false" 
                            class="flex items-center gap-3 px-4 py-3 hover:bg-surface-highlight rounded-b-xl border-t border-border-dark transition">
                             <span class="material-symbols-outlined text-text-muted">print</span>
                             <span class="text-white">Print</span>
@@ -383,14 +383,14 @@
             }
         }
 
-        function exportPDF() {
+        function exportPDF(stream = false) {
+            let url = '';
             if (currentMode === 'single') {
                 const startDate = document.getElementById('startDate').value;
                 const endDate = document.getElementById('endDate').value;
                 const unitId = document.getElementById('unitFilter')?.value || '';
-                let url = `/reports/profit-loss/export-pdf?start_date=${startDate}&end_date=${endDate}`;
+                url = `/reports/profit-loss/export-pdf?start_date=${startDate}&end_date=${endDate}`;
                 if (unitId) url += `&unit_id=${unitId}`;
-                window.location.href = url;
             } else {
                 const periods = [
                     {
@@ -405,7 +405,13 @@
                     }
                 ];
                 const periodsParam = encodeURIComponent(JSON.stringify(periods));
-                window.location.href = `/reports/profit-loss/comparative/export-pdf?periods=${periodsParam}`;
+                url = `/reports/profit-loss/comparative/export-pdf?periods=${periodsParam}`;
+            }
+
+            if (stream) {
+                window.open(`${url}&stream=1`, '_blank');
+            } else {
+                window.location.href = url;
             }
         }
 

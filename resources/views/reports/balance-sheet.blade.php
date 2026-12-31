@@ -416,13 +416,13 @@
             }
         }
 
-        function exportPDF() {
+        function exportPDF(stream = false) {
+            let url = '';
             if (currentMode === 'single') {
                 const endDate = document.getElementById('endDate').value;
                 const unitId = document.getElementById('unitFilter')?.value || '';
-                let url = `/reports/balance-sheet/export-pdf?end_date=${endDate}`;
+                url = `/reports/balance-sheet/export-pdf?end_date=${endDate}`;
                 if (unitId) url += `&unit_id=${unitId}`;
-                window.location.href = url;
             } else {
                 // Comparative PDF export
                 const p1Start = document.getElementById('period1Start').value || null;
@@ -441,7 +441,13 @@
                 ];
 
                 const periodsParam = encodeURIComponent(JSON.stringify(periods));
-                window.location.href = `/reports/balance-sheet/comparative/export-pdf?periods=${periodsParam}`;
+                url = `/reports/balance-sheet/comparative/export-pdf?periods=${periodsParam}`;
+            }
+
+            if (stream) {
+                window.open(`${url}&stream=1`, '_blank');
+            } else {
+                window.location.href = url;
             }
         }
 
@@ -475,7 +481,7 @@
         }
 
         function printReport() {
-            window.print();
+            exportPDF(true);
         }
 
         async function loadUnits() {
